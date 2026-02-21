@@ -1,0 +1,11 @@
+# Core dependencies (for RK3566 board)
+numpy>=1.20.0
+soundfile>=0.12.0
+scipy>=1.7.0
+sounddevice>=0.4.0
+
+# RKNN runtime (install wheel from Rockchip)
+# rknn-toolkit-lite2>=2.3.0
+
+# Optional: for audio file format support
+# librosa>=0.9.0
