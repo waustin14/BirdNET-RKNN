@@ -1,0 +1,35 @@
+[Unit]
+Description=BirdNET RKNN Bird Sound Detector
+Documentation=https://github.com/your-repo/BirdNET-RKNN
+After=sound.target local-fs.target
+Wants=sound.target
+
+# Don't start if the NPU device node is missing
+ConditionPathExists=/dev/rknpu
+
+[Service]
+Type=simple
+User=birdnet
+Group=birdnet
+
+# NPU and audio access
+SupplementaryGroups=render video audio
+
+ExecStart=/opt/birdnet/systemd/birdnet-run.sh
+
+# Restart on unexpected exit, but give up after 3 fast failures in 5 minutes
+Restart=on-failure
+RestartSec=10s
+StartLimitIntervalSec=5min
+StartLimitBurst=3
+
+# Allow time for clean RKNN shutdown
+TimeoutStopSec=15s
+
+# Log to journald
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=birdnet
+
+[Install]
+WantedBy=multi-user.target
