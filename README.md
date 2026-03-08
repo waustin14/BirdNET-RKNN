@@ -130,6 +130,51 @@ For stationary deployments, pre-compute masks for all 48 weeks:
 python tools/compute_location_probs.py --lat YOUR_LAT --lon YOUR_LON -o location.npz
 ```
 
+## Production Deployment (systemd)
+
+For always-on deployments, a systemd service is provided that runs the detector automatically on boot.
+
+### Install the service
+
+```bash
+# On the RK3566 board, from the project root:
+sudo bash systemd/install.sh
+```
+
+The installer:
+- Creates a dedicated `birdnet` system user with NPU/audio group access
+- Installs project files to `/opt/birdnet/`
+- Installs the config to `/etc/birdnet/birdnet.conf`
+- Registers and enables `birdnet.service`
+
+### Configure
+
+Edit `/etc/birdnet/birdnet.conf` to set your paths and preferences:
+
+```bash
+BIRDNET_MODEL=/opt/birdnet/models/birdnet_cnn.rknn
+BIRDNET_LABELS=/opt/birdnet/models/birdnet_labels.txt
+BIRDNET_LOCATION_MASK=/opt/birdnet/models/location.npz  # optional
+BIRDNET_INTERVAL=1.0          # seconds between analyses
+BIRDNET_MIN_CONFIDENCE=0.1    # detection threshold
+BIRDNET_TOP_K=5               # detections logged per interval
+BIRDNET_MIC_DEVICE=           # leave empty for system default
+```
+
+### Manage the service
+
+```bash
+sudo systemctl start birdnet     # start now
+sudo systemctl stop birdnet      # stop
+sudo systemctl restart birdnet   # apply config changes
+sudo systemctl status birdnet    # check status
+
+journalctl -u birdnet -f         # stream live logs
+journalctl -u birdnet --since today  # view today's detections
+```
+
+The service restarts automatically on failure and will not start if `/dev/rknpu` is absent.
+
 ## Documentation
 
 - [Hardware Setup](docs/SETUP.md) - NPU driver installation, board configuration
@@ -146,6 +191,10 @@ python tools/compute_location_probs.py --lat YOUR_LAT --lon YOUR_LON -o location
 | `scripts/extract_cnn_from_keras.py` | Extract CNN from Keras H5 model |
 | `scripts/convert_to_rknn.py` | ONNX to RKNN conversion |
 | `tools/compute_location_probs.py` | Generate location probability masks |
+| `systemd/birdnet.service` | systemd unit for always-on detection |
+| `systemd/birdnet.conf` | Runtime configuration (copied to `/etc/birdnet/`) |
+| `systemd/birdnet-run.sh` | Launcher script (reads config, builds CLI args) |
+| `systemd/install.sh` | Installer: user, files, config, service registration |
 
 ## Troubleshooting
 
